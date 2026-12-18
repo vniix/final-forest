@@ -101,8 +101,8 @@ main>section{display:none}main>section.on{display:block}
 <div class="g2"><div><label class="f" for="cSize">كم شخص في كل فريق؟</label><input type="number" id="cSize" min="1" max="20" value="4" style="width:100%"></div><div><label class="f" for="cPin">رمز الإدارة (لك بس)</label><input type="text" id="cPin" maxlength="12" placeholder="مثلاً 4821" style="width:100%"></div></div>
 <div class="g2"><div><label class="f" for="cStart">بداية المنافسة</label><input type="date" id="cStart" style="width:100%"></div><div><label class="f" for="cEnd">آخر يوم</label><input type="date" id="cEnd" style="width:100%"></div></div>
 <label class="f" for="cEx">مواعيد الاختبارات أو المواعيد المهمة (كل سطر: التاريخ: الاسم)</label><textarea id="cEx" placeholder="2027-01-10: الرياضيات&#10;2027-01-12: الفيزياء" style="direction:rtl"></textarea>
-<label class="f" for="cPun">العقوبات (كل سطر: العنوان: الوصف)</label><textarea id="cPun"></textarea>
-<label class="f" for="cQp">جوائز ملك/ملكة الأسبوع (كل سطر: العنوان: الوصف)</label><textarea id="cQp"></textarea>
+<label class="f" for="cPun">عقوباتكم المضحكة 💀 (كل سطر عقوبة: العنوان: الوصف)</label><textarea id="cPun" placeholder="مثال:&#10;الزي التنكري: تلبس أغرب شي عنده ويرسل صورة&#10;جلسة زيادة: يذاكر 25 دقيقة زيادة الحين"></textarea>
+<label class="f" for="cQp">جوائز ملك/ملكة الأسبوع 👑 (كل سطر جائزة: العنوان: الوصف)</label><textarea id="cQp" placeholder="مثال:&#10;تاج الغرور: يختار لقب ملكي لنفسه يوم كامل&#10;السلطة المطلقة: يعطي واحد من الجروب لقب مضحك"></textarea>
 <p class="mut">المهام تنضاف بعدين من لوحة الإدارة يوم بيوم، وكل واحد يقدر يضيف مهام لنفسه. والصناديق الغامضة تنفتح بعد كل موعد بمفاجآت جاهزة.</p>
 <div class="addrow"><button class="gold big" id="cGo">ازرعي الغابة 🌳</button><button id="cBack">رجوع</button></div><p class="mut" id="cMsg"></p>
 </div></div></section>
@@ -435,13 +435,13 @@ $("joinBtn").onclick=()=>{const c=$("joinCode").value.trim().toUpperCase().repla
 $("joinCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("joinBtn").click()});
 $("newRoom").onclick=()=>{location.hash="create"};
 $("cBack").onclick=()=>{location.hash="lobby"};
-function createForm(){if($("cPun").value)return;const t=today();$("cStart").value=t;$("cEnd").value=addD(t,14);$("cPun").value=linesOf(DEF_PUN);$("cQp").value=linesOf(DEF_QP)}
+let cfInit=false;function createForm(){if(cfInit)return;cfInit=true;const t=today();$("cStart").value=t;$("cEnd").value=addD(t,14)}
 $("cGo").onclick=async()=>{const name=$("cName").value.trim(),t1=$("cT1").value.trim()||"الفريق الأول",t2=$("cT2").value.trim()||"الفريق الثاني",size=Math.max(1,Math.min(20,+$("cSize").value||4)),start=$("cStart").value,end=$("cEnd").value,pin=$("cPin").value.trim(),m=$("cMsg");
-if(!name||name==="غابة")return m.textContent="اكتب اسم غابتكم";if(!start||!end||end<start)return m.textContent="اختاري تاريخ البداية والنهاية صح";if(pin.length<3)return m.textContent="رمز الإدارة لازم 3 أرقام أو حروف على الأقل";if(!db)return m.textContent="ما فيه اتصال، حدّثي الصفحة";
+if(!name||name==="غابة")return m.textContent="اكتب اسم غابتكم";if(!start||!end||end<start)return m.textContent="اختاري تاريخ البداية والنهاية صح";if(parseLines($("cPun").value).length<2)return m.textContent="اكتبوا عقوبتين على الأقل عشان تدور العجلة 💀";if(parseLines($("cQp").value).length<2)return m.textContent="اكتبوا جائزتين على الأقل للملك أو الملكة 👑";if(pin.length<3)return m.textContent="رمز الإدارة لازم 3 أرقام أو حروف على الأقل";if(!db)return m.textContent="ما فيه اتصال، حدّثي الصفحة";
 m.textContent="جاري تجهيز الغابة…";$("cGo").disabled=true;
 try{let c;for(let i=0;i<6;i++){c=rid(6);const s=await db.doc("rooms/"+c).get();if(!s.exists)break}
 const cfg={name,teams:[t1,t2],size,start,end,exams:parseEx($("cEx").value),tasks:[],pun:parseLines($("cPun").value).slice(0,12),qp:parseLines($("cQp").value).slice(0,12),pinHash:await sha(pin),adj:{},at:Date.now()};
-await db.doc("rooms/"+c).set(cfg);adm[c]=true;ls.set("ff-adm",adm);$("cGo").disabled=false;["cPin","cEx"].forEach(i=>$(i).value="");$("cName").value="غابة ";$("cPun").value="";m.textContent="";
+await db.doc("rooms/"+c).set(cfg);adm[c]=true;ls.set("ff-adm",adm);$("cGo").disabled=false;["cPin","cEx","cPun","cQp"].forEach(i=>$(i).value="");$("cName").value="غابة ";$("cPun").value="";m.textContent="";
 await enter(c);setTimeout(()=>shareModal(true),400);confetti(200)}catch(e){console.warn(e);$("cGo").disabled=false;m.textContent="ما انحفظت الغابة، تأكدي من النت وجربي مرة ثانية"}};
 const roomLink=()=>location.origin+location.pathname+"?room="+code;
 function shareModal(isNew){modal("🌳",isNew?"الغابة جاهزة!":"شارك الغابة","أرسل الرابط أو الرمز لجروبك عشان يدخلون: "+code,'<div class="code">'+esc(code)+'</div><button class="gold" id="cpLink" style="width:100%;margin:8px 0">انسخ رسالة الدعوة 🔗</button>'+(isNew?'<p class="mut">تقدرين تضيفين المهام يوم بيوم من ⚙️ الإدارة.</p>':''));$("cpLink").onclick=()=>copy("تعال ادخل غابة «"+C.name+"» في غابة المهام 🌳\nالرابط: "+roomLink()+"\nرمز الغابة: "+code)}
