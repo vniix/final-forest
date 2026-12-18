@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>غابة الفاينل</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<meta name="description" content="لعبة مذاكرة جماعية لفترة الاختبارات النهائية: كل بنت تسجل وتختار فريقها، تعلّم على مهام الجدول فتنزرع شجرة في غابة مرسومة، وتتنافس الفرق على النقاط. فيه عجلة حظ للعقوبات المضحكة إذا ماتت الشجرة، وعجلة جوائز لملكة الأسبوع، وصناديق غامضة تنفتح بعد كل اختبار، ومؤقت مذاكرة مثل تطبيق فورست، ولوحة إدارة. ألوان غابة ناعمة: أخضر مريمي وكريمي وخشبي وذهبي.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e6,#141c17);--card:light-dark(#fffdf7,#1d2820);--ink:light-dark(#2c3328,#eef2e8);--mut:light-dark(#6f7566,#a9b4a3);--line:light-dark(#e7dfcc,#2d3b31);--sage:light-dark(#dbe7d3,#26372b);--leaf:#5f8f63;--deep:light-dark(#3f6b4f,#8cc49a);--wood:#a47551;--gold:#d4a537;--cof:#8b5a3c;--mat:#6f9a5c;--soft:light-dark(#efe7d6,#222e25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0 0 .5em}h2{font-size:clamp(24px,4vw,32px)}h3{font-size:19px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border:0;border-radius:14px;padding:0 18px;cursor:pointer;font-weight:600;background:var(--sage)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.w{max-width:1180px;margin:auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.mut{color:var(--mut);font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.pri{background:var(--deep);color:light-dark(#fff,#132017)}
+.gold{background:var(--gold);color:#2b2107}
+.chip{display:inline-block;border-radius:999px;padding:1px 12px;font-size:13px;font-weight:600;color:#fff}
+.chip.c{background:var(--cof)}.chip.m{background:var(--mat)}
+input[type=text],input[type=number],input[type=date],select{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:16px 0 8px}
+.top .w{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,5vw,40px);font-weight:800;margin:0;color:var(--deep)}
+.top h1 small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:500}
+.pill b{color:var(--deep)}
+.mepts{margin-inline-start:auto;background:var(--gold);color:#2b2107;border-radius:999px;padding:6px 16px;font-weight:700}
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .w{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);padding:9px 14px;border-radius:12px;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center;gap:6px}
+nav a.on{background:var(--deep);color:light-dark(#fff,#132017)}
+main{padding:18px 0 60px}
+main>section{display:none}main>section.on{display:block}
+</style>
+<header class="top"><div class="w">
+<h1>غابة الفاينل<small>19 ديسمبر – 6 يناير · مذاكرة ومنافسة وفضايح بريئة</small></h1>
+<span class="pill" id="cdEnd">…</span>
+<span class="pill" id="cdEx">…</span>
+<span class="mepts" id="mePts" hidden></span><button id="swap" hidden style="min-height:36px;padding:0 12px;font-size:13px">مو أنتِ؟</button>
+</div></header>
+<nav><div class="w" id="nav">
+<a href="#home" data-v="home">🌳 الغابة</a>
+<a href="#tasks" data-v="tasks">📝 المهام</a>
+<a href="#teams" data-v="teams">⚔️ الفرق</a>
+<a href="#timer" data-v="timer">⏱️ المؤقت</a>
+<a href="#curse" data-v="curse">💀 اللعنة</a>
+<a href="#queen" data-v="queen">👑 الملكة</a>
+<a href="#boxes" data-v="boxes">🎁 الصناديق</a>
+<a href="#admin" data-v="admin" id="navAdmin" hidden>⚙️ الإدارة</a>
+</div></nav>
+
+<main class="w">
+<style>
+#reg{margin-bottom:18px}
+#reg .card{border:2px solid var(--gold);background:light-dark(#fff8e6,#2a2a1c)}
+.teams{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.teams label{flex:1 1 180px;display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;background:var(--card)}
+.teams label.full{opacity:.45;cursor:default}
+.teams input{width:22px;height:22px;accent-color:var(--deep)}
+.msg{margin:0 0 18px}
+</style>
+<div id="msg" class="msg"></div>
+<div id="reg"></div>
+
+<style>
+.scene{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(light-dark(#fdf6e3,#1b2a22),light-dark(#e3eedb,#20342a))}
+.scene svg{display:block;width:100%;height:clamp(220px,34vw,380px)}
+.scene .ov{position:absolute;inset-inline:16px;top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.scene .ov span{background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:14px;padding:6px 14px;font-size:14px}
+.scene .ov b{font-size:22px;display:block;line-height:1.1;color:var(--deep)}
+.grow{height:12px;background:var(--sage);border-radius:9px;overflow:hidden;margin:12px 0 4px}
+.grow i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--gold));border-radius:9px;transition:width .8s}
+.final{background:linear-gradient(135deg,#f4dd94,#e9c46a);color:#2b2107;border:0;margin-bottom:16px;text-align:center}
+.final h2{font-size:clamp(28px,5vw,42px)}
+.fst{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px}
+.fst div{background:#fff8;border-radius:16px;padding:10px 16px}.fst b{display:block;font-size:24px}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:15px}
+.feed small{color:var(--mut);margin-inline-start:6px}
+</style>
+<section id="v-home">
+<div id="finalBox"></div>
+<div class="scene"><svg id="forest" viewBox="0 0 1000 340" preserveAspectRatio="xMidYMax slice" role="img" aria-label="غابة القروب"></svg>
+<div class="ov"><span><b id="sAlive">0</b>شجرة حية</span><span><b id="sDead">0</b>شجرة ميتة</span><span><b id="sGirls">0</b>من 8 بنات</span></div></div>
+<div class="grow"><i id="growBar" style="width:0"></i></div>
+<p class="mut" id="growTxt" style="margin:0 0 18px">الغابة تنمو مع كل مهمة تخلص</p>
+<div class="g2">
+<div class="card"><h3>مهامي اليوم</h3><ul class="tl" id="homeTasks"></ul></div>
+<div class="card"><h3>الترتيب</h3><div id="homeTop" class="top8"></div></div>
+<div class="card"><h3>الفريقين</h3><div id="homeTeams"></div></div>
+<div class="card"><h3>ملكة الأسبوع</h3><div id="homeQueen"></div></div>
+<div class="card" style="grid-column:1/-1"><h3>آخر الأحداث</h3><ul class="feed" id="feed"><li class="mut">ما صار شي للحين</li></ul></div>
+</div>
+</section>
+
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.days button{flex:none;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);min-width:74px;padding:6px 10px;line-height:1.25}
+.days button small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.days .on{background:var(--deep);color:light-dark(#fff,#132017);border-color:var(--deep)}.days .on small{color:inherit;opacity:.8}
+.days .x{border:2px solid var(--gold)}
+.tl{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.tl label{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;min-height:58px}
+.tl input{width:26px;height:26px;flex:none;accent-color:var(--leaf)}
+.tl .s{font-weight:700;color:var(--deep);font-size:14px;display:block}
+.tl .t{direction:ltr;unicode-bidi:plaintext;display:block}
+.tl .done{background:var(--sage)}.tl .done .t{text-decoration:line-through;opacity:.7}
+.tl .exam{background:var(--gold);color:#2b2107;border-radius:16px;padding:14px;font-weight:700}
+.bon{font-size:12px;background:var(--gold);color:#2b2107;border-radius:999px;padding:1px 8px;margin-inline-start:auto;flex:none;font-weight:700}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.stats span{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px;font-size:14px}
+.stats b{color:var(--deep);font-size:18px}
+</style>
+<section id="v-tasks">
+<h2>المهام</h2>
+<div class="stats" id="myStats"></div>
+<p class="mut" style="margin-top:0">مهام 17 و18 ديسمبر إنجاز إضافي بـ15 نقطة، ومن 19 ديسمبر كل مهمة بـ10 نقاط.</p>
+<div class="days" id="days"></div>
+<ul class="tl" id="tl"></ul>
+</section>
+
+<style>
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tm{border-radius:22px;padding:18px;color:#fff}
+.tm.c{background:var(--cof)}.tm.m{background:var(--mat)}
+.tm b{font-size:clamp(34px,6vw,48px);display:block;line-height:1.1}
+.tm ul{margin:8px 0 0;padding:0 18px 0 0;font-size:15px}
+.tbar{display:flex;height:16px;border-radius:9px;overflow:hidden;margin:12px 0 6px;background:var(--line)}
+.tbar i{display:block;transition:width .6s}
+.row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:8px}
+.row .r{font-size:20px;font-weight:800;text-align:center;color:var(--mut)}
+.row.q{border:2px solid var(--gold)}
+.row .n{font-weight:700}
+.row .p{font-size:22px;font-weight:800;color:var(--deep)}
+.pg{height:8px;background:var(--sage);border-radius:9px;margin:5px 0 2px;overflow:hidden}.pg i{display:block;height:100%;background:var(--leaf)}
+</style>
+<section id="v-teams">
+<h2>الفريقين</h2>
+<div class="vs" id="vs"></div>
+<div class="tbar" id="tbar"></div>
+<p style="font-weight:700" id="lead"></p>
+<h2 style="margin-top:26px">لوحة الترتيب</h2>
+<div id="board"><p class="mut">ما فيه أحد مسجل للحين.</p></div>
+</section>
+
+<style>
+.tmr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:center}
+.ring{position:relative;max-width:340px;margin:auto;width:100%}
+.ring svg{width:100%;height:auto;display:block}
+.ring .tt{position:absolute;inset:auto 0 18%;text-align:center;font-size:clamp(34px,7vw,52px);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}
+.durs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.durs button{background:var(--card);border:1px solid var(--line)}
+.durs .on{background:var(--deep);color:light-dark(#fff,#132017)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section id="v-timer">
+<h2>مؤقت الغابة</h2>
+<div class="tmr">
+<div class="ring"><svg viewBox="0 0 240 240" id="ringSvg"></svg><div class="tt" id="tTime">25:00</div></div>
+<div>
+<p class="mut" id="tHint" style="margin-top:0">اختاري مدة الجلسة وازرعي شجرتك. إذا استسلمتي قبل ما تخلص، شجرة الجلسة تذبل 🥀</p>
+<div class="durs" id="durs"></div>
+<div class="acts" id="tActs"></div>
+<div class="stats" id="tStats" style="margin-top:16px"></div>
+</div></div>
+</section>
+
+<style>
+.wheelbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;align-items:center}
+.wh{width:100%;max-width:400px;margin:auto;display:block;filter:drop-shadow(0 8px 18px #0002)}
+.wh .rot{transition:transform 4.6s cubic-bezier(.12,.75,.18,1);transform-origin:0 0;transform-box:view-box}
+.wh text{font:700 12.5px "Readex Pro",sans-serif;fill:#2b2b22}
+.big{font-size:19px;min-height:58px;width:100%;max-width:420px}
+.crime{background:#7b3b2a;color:#fff}
+.plist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.plist li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+.plist b{color:var(--deep)}
+</style>
+<section id="v-curse">
+<h2>عجلة لعنة الشجرة الميتة 💀</h2>
+<div class="wheelbox">
+<div id="curseWheel"></div>
+<div>
+<p style="margin-top:0">فتحتي الجوال وماتت شجرتك في فورست؟ اعترفي بأمانة. ينخصم منك ومن فريقك <b>5 نقاط</b>، والعجلة تختار عقابك، وما فيه إعادة 😈</p>
+<button class="big crime" id="crimeBtn">اعترفي بالجريمة</button>
+<p class="mut" id="crimeNote"></p>
+<h3 style="margin-top:20px">سجل الجرائم</h3>
+<ul class="plist" id="crimes"><li class="mut">الغابة آمنة للحين</li></ul>
+</div></div>
+</section>
+
+<section id="v-queen">
+<h2>ملكة الأسبوع 👑</h2>
+<div class="wheelbox">
+<div id="queenWheel"></div>
+<div>
+<div id="queenNow"></div>
+<h3 style="margin-top:20px">سباق هذا الأسبوع</h3>
+<div id="weekRace"></div>
+<h3 style="margin-top:20px">الملكات السابقات</h3>
+<ul class="plist" id="queens"><li class="mut">ما تتوجت ملكة للحين</li></ul>
+</div></div>
+</section>
+
+<style>
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.bx{border-radius:22px;padding:16px;min-height:220px;display:flex;flex-direction:column;gap:8px;background:var(--card);border:2px dashed var(--line);text-align:center;align-items:center}
+.bx svg{width:96px;height:96px}
+.bx .lid{transition:transform .6s cubic-bezier(.3,1.6,.5,1);transform-origin:10px 40px;transform-box:view-box}
+.bx.open .lid{transform:rotate(-28deg) translateY(-8px)}
+.bx.ready{border:2px solid var(--gold);animation:wob 2.2s infinite}
+.bx.open{border:2px solid var(--leaf);background:var(--sage)}
+@keyframes wob{0%,86%,100%{transform:none}90%{transform:rotate(-3deg)}95%{transform:rotate(3deg)}}
+.bx.shake{animation:sh .5s 2}
+@keyframes sh{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.bx button{margin-top:auto;width:100%}
+.bx p{margin:0;font-weight:600}
+</style>
+<section id="v-boxes">
+<h2>الصناديق الغامضة 🎁</h2>
+<p class="mut">ينفتح كل صندوق يوم الاختبار، وأول بنت تفتحه تاخذ مفاجأته لها ولفريقها. كل صندوق ينفتح مرة وحدة بس.</p>
+<div class="boxes" id="boxes"></div>
+</section>
+
+<style>
+.adm table{width:100%;border-collapse:collapse;font-size:15px}
+.adm td,.adm th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+.adm input[type=number]{width:84px}
+.adm .del{background:#c9573f;color:#fff}
+.adm .sec{margin-bottom:18px}
+.adm .addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.adm .addrow input{flex:1 1 160px}
+</style>
+<section id="v-admin" class="adm">
+<h2>لوحة الإدارة</h2>
+<div id="admLock" class="card" hidden><p>اكتبي رمز الإدارة:</p><div class="addrow"><input type="text" id="admPin" inputmode="numeric" placeholder="الرمز"><button class="pri" id="admIn">دخول</button></div></div>
+<div id="admBody">
+<p class="mut">تدخلينها من الرابط مع #admin والرمز. محتوى الصناديق مخفي حتى عنك عشان تظل مفاجأة.</p>
+<div class="card sec"><h3>البنات والنقاط</h3><div class="scroll" id="admPlayers"></div></div>
+<div class="card sec"><h3>المهام</h3><div class="addrow"><input type="date" id="admDay" min="2026-12-17" max="2027-01-06"></div><ul class="plist" id="admTasks"></ul>
+<div class="addrow"><input type="text" id="admS" placeholder="المادة"><input type="text" id="admT" placeholder="المهمة"><button class="pri" id="admAdd">إضافة مهمة</button></div></div>
+<div class="card sec"><h3>الملكات والصناديق</h3><div id="admQB"></div></div>
+<div class="card sec"><h3>سجل الأحداث</h3><ul class="feed" id="admLog"></ul></div>
+</div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal .mc{background:var(--card);border-radius:26px;padding:26px;max-width:460px;width:100%;text-align:center;animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+.modal .em{font-size:64px;line-height:1}
+.modal h2{margin:.3em 0}
+.modal p{font-size:18px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.toast{position:fixed;bottom:18px;inset-inline:16px;margin:auto;max-width:420px;background:var(--deep);color:light-dark(#fff,#132017);border-radius:16px;padding:12px 16px;text-align:center;z-index:60;font-weight:600;opacity:0;transform:translateY(20px);transition:.3s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
+</style>
+<div class="modal" id="modal"><div class="mc" id="mc"></div></div>
+<div class="toast" id="toast"></div>
+<canvas id="cf"></canvas>
+
+<script>
+{
+const T=[
+["2026-12-17",[["الخوارزميات","L1 Algorithm Analysis + T1 + T2"]]],
+["2026-12-18",[["الشبكات","Ch0 Intro + Ch1 Introduction"],["الخوارزميات","L2 Backtracking + T3"]]],
+["2026-12-19",[["الشبكات","Ch2 Application Layer"],["الخوارزميات","L3 Divide & Conquer + T4"],["اللغات","Ch1 Course Intro + Ch2 Preliminaries"]]],
+["2026-12-20",[["نظم التشغيل","Ch1 Introduction"],["الخوارزميات","L4 Randomized"],["الخوارزميات","L5 Greedy"]]],
+["2026-12-21",[["الشبكات","Ch3 Transport Layer"],["الخوارزميات","L6 Dynamic Programming 1 + T5"],["اللغات","L3 History"]]],
+["2026-12-22",[["التطوير","L1 HTML 1 + L2 Tables & Forms"],["الخوارزميات","L7 Dynamic Programming 2"],["نظم التشغيل","Ch2 OS Structures"]]],
+["2026-12-23",[["الشبكات","Ch4 Network: Data Plane"],["الخوارزميات","L8 Greedy Graphs + T6"],["التطوير","L3 CSS 1"]]],
+["2026-12-24",[["اللغات","L4 Lexical Analysis + L5 Syntax & BNF"],["الخوارزميات","L9 DP Graphs + T7"],["التطوير","L4 CSS 2: Layout"]]],
+["2026-12-25",[["الخوارزميات","L10 Heuristic"],["الخوارزميات","L11 String Matching + T8"],["الشبكات","Ch5 Network: Control Plane"]]],
+["2026-12-26",[["الخوارزميات","L12 Complexity Classes"],["الخوارزميات","مراجعة كاملة + كل التتوريالات + جدول Time/Space"]]],
+["2026-12-27",[["التطوير","L5 Web Media + L6 JavaScript & React"]]],
+["2026-12-28",[["التطوير","L7 PHP + L8 PHP & Databases"],["التطوير","مراجعة كاملة + كتابة أكواد"]]],
+["2026-12-29",[["الشبكات","Ch6 Link Layer & LANs"]]],
+["2026-12-30",[["الشبكات","Ch7 Mobile & Wireless"],["الشبكات","مراجعة كاملة + أسئلة كثيرة"]]],
+["2026-12-31",[["نظم التشغيل","Ch3 Processes + Ch4 Threads"],["اللغات","L6 Chomsky Hierarchy"]]],
+["2027-01-01",[["نظم التشغيل","Ch5 Synchronization + Ch6 CPU Scheduling + Ch7 Deadlocks"],["اللغات","L7.1 Semantics"]]],
+["2027-01-02",[["نظم التشغيل","Ch8 Main Memory + Ch9 Virtual Memory"],["نظم التشغيل","مراجعة + حل مسائل"],["نظم البناء","Ch6 Microservices"]]],
+["2027-01-03",[["نظم البناء","Ch7 Security & Privacy + Ch8 Reliable Programming"],["نظم البناء","Ch9 Testing"]]],
+["2027-01-04",[["نظم البناء","Ch10 Code Mgmt & DevOps"],["نظم البناء","مراجعة كاملة + أسئلة"],["اللغات","L7.2 Names & Binding + L8 Advanced Types"]]],
+["2027-01-05",[["اللغات","L9 OOP + L10 Expressions & Statements"],["اللغات","مراجعة كاملة"]]]];
+const DEFT=[];T.forEach(([d,l])=>l.forEach(([s,t],i)=>DEFT.push({id:d+"-"+i,d,s,t})));
+const EX={"2026-12-27":"الخوارزميات","2026-12-29":"التطوير","2026-12-31":"الشبكات","2027-01-03":"نظم التشغيل","2027-01-05":"نظم البناء","2027-01-06":"اللغات"};
+const END="2027-01-06";
+const TEAM={c:"فريق القهوة ☕",m:"فريق الماتشا 🍵"};
+const PUN=[["اعتذار رسمي","ترسلين في القروب: «أعتذر من جميع الأشجار، وأتعهد بعدم خيانة الغابة مرة أخرى» 😭"],["الزي التنكري","تلبسين أغرب شي عندك (قبعة، نظارة، شال…) وترسلين صورة للقروب 🥸"],["دكتورة التسويف","اسمك في القروب يصير «دكتورة التسويف» لمدة 24 ساعة 🩺"],["تحدي اللهجات","فويس 30 ثانية باللهجة المصرية أو اللبنانية تشرحين فيه ليش قتلتي شجرتك 🎙️"],["الضحية التالية","تختارين بنت من الفريق المنافس وترسلين لها ستريك بصورة مضحكة: «ترى الدور عليك» 👀"],["المحاكمة","فويس تدافعين فيه عن نفسك أمام محكمة الغابة وتحاولين تثبتين براءتك ⚖️"],["تحدي التقليد","البنات يرسلون لك صورة، ولازم تقلدينها بالضبط وترسلين صورتك للقروب 📸"]];
+const QP=[["ضريبة العرش","مبروك يا جلالة الملكة! جائزتك جلسة زيادة 25 دقيقة، لأن العرش ما ينحمى بالنوم 😭"],["السلطة المطلقة","تختارين بنت وتعطينها لقب مضحك يوم كامل"],["الأوامر الملكية","تختارين بنت ترسل لك ستريك بصورة أو ميم من اختيارك"],["الحصانة","بطاقة تلغين فيها عقوبة وحدة جاية 🛡️"],["تاج الغرور","تختارين لقب ملكي لنفسك، والبنات لازم ينادونك فيه يوم كامل"],["قرار ملكي","تختارين تحدي مضحك تنفذه كل البنات في القروب"],["الوصيفة","تختارين بنت تكون وصيفتك يوم كامل، تذكرك بالمذاكرة وترسل لك تحفيز"]];
+const BOX=[["2026-12-27","🦹","سرقة!","فريقك سرق 5 نقاط من الفريق المنافس",{team:5,rival:-5}],["2026-12-29","🛡️","بطاقة الحصانة","أول شجرة تموت لك بعدها: لا عقاب ولا خصم",{imm:1}],["2026-12-31","⚡","دبل!","نقاط مهمتك الجاية مضاعفة",{dbl:1}],["2027-01-03","😈","تبديل الأدوار","اختاري بنت من الفريق المنافس، والعجلة تختار عقابها",{swap:1}],["2027-01-05","🎁","هدية","10 نقاط لفريقك كله",{team:10}],["2027-01-06","🎉","تذكرة يوم الختام","جهزي ضحكتك وكاميرتك، الاحتفال في الجامعة!",{}]];
+const WK=[{id:"w1",n:"الأسبوع الأول",from:"2026-12-01",to:"2026-12-25",crown:"2026-12-26"},{id:"w2",n:"الأسبوع الثاني",from:"2026-12-26",to:"2027-01-01",crown:"2027-01-02"},{id:"w3",n:"الأسبوع الأخير",from:"2027-01-02",to:"2027-01-06",crown:"2027-01-06"}];
+const AR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],MO={"12":"ديسمبر","01":"يناير"};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const pad=n=>String(n).padStart(2,"0");
+const dk=ts=>{const n=new Date(ts);return n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())};
+const today=()=>dk(Date.now());
+const dd=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
+const dl=d=>{const[,m,x]=d.split("-");return(+x)+" "+MO[m]};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const tk=p=>p&&p.team==="m"?"m":"c";
+
+let db=null,user=null,uid=null,owner=false,ready=false,err="";
+let P={},ADJ={},TASKS=null,BX={},QD={},LOG=[],view="home",sel=null,spinning=false;
+const tasks=()=>(TASKS&&TASKS.length?TASKS:DEFT);
+const tmap=()=>{const m={};tasks().forEach(t=>m[t.id]=t);return m};
+const tp=t=>t.d<"2026-12-19"?15:10;
+function pts(p){if(!p)return 0;const M=tmap();let s=0;for(const[id,v]of Object.entries(p.done||{})){const t=M[id];if(t)s+=tp(t)*((v&&v.x)||1)}for(const d of p.deaths||[])if(!d.imm)s-=5;return s+(+ADJ[p._id]||0)}
+const cnt=p=>{const M=tmap();return Object.keys(p.done||{}).filter(id=>M[id]).length};
+const deadN=p=>(p.deaths||[]).length;
+function teamPts(k){let s=0;Object.values(P).forEach(p=>{if(tk(p)===k)s+=pts(p)});Object.values(BX).forEach(b=>{const fx=(BOX.find(x=>x[0]===b._id)||[])[4]||{};if(fx.team&&b.team===k)s+=fx.team;if(fx.rival&&b.team&&b.team!==k)s+=fx.rival});return s}
+function wkPts(p,w){const M=tmap();let s=0;for(const[id,v]of Object.entries(p.done||{})){const t=M[id],k=dk((v&&v.a)||0);if(t&&k>=w.from&&k<=w.to)s+=tp(t)*((v&&v.x)||1)}for(const d of p.deaths||[]){const k=dk(d.a);if(!d.imm&&k>=w.from&&k<=w.to)s-=5}return s}
+function leader(w){let b=null,v=0;for(const p of Object.values(P)){const x=wkPts(p,w);if(x>v){v=x;b=p}}return b?{p:b,v}:null}
+const me=()=>uid&&P[uid];
+const nm=id=>P[id]?P[id].name:"وحدة من البنات";
+
+/* ---------- ui helpers ---------- */
+let tt;function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2600)}
+function modal(em,title,body,btn){$("mc").innerHTML='<div class="em">'+em+'</div><h2>'+esc(title)+'</h2><p>'+esc(body)+'</p>'+(btn||'')+'<button class="pri" id="mOk" style="margin-top:8px;width:100%">تمام</button>';$("modal").classList.add("on");$("mOk").onclick=()=>$("modal").classList.remove("on");$("mOk").focus()}
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").classList.remove("on")});
+function confetti(n=140){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const c=$("cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const C=["#d4a537","#5f8f63","#a8c3a0","#e9c46a","#a47551","#f2a7b5"];const ps=Array.from({length:n},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,r:4+Math.random()*5,a:Math.random()*6,c:C[Math.floor(Math.random()*C.length)]}));let f=0;(function step(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.a+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);x.restore()});if(++f<170)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)})()}
+const Q={};function W(path,fn){Q[path]=(Q[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(e);toast("ما انحفظ، تأكدي من النت وجربي مرة ثانية")});return Q[path]}
+function upd(p){if(!me())return;P[uid]={...P[uid],...p};render();return W("players/"+uid,()=>db.doc("players/"+uid).update(p))}
+function log(t){if(!db)return;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);db.doc("log/"+id).set({t,at:Date.now()}).catch(()=>{})}
+
+/* ---------- wheel ---------- */
+function makeWheel(host,items,cols){const n=items.length,seg=360/n,R=150;let s='<svg class="wh" viewBox="-165 -175 330 340"><g class="rot">';items.forEach((it,i)=>{const a0=(i*seg-90)*Math.PI/180,a1=((i+1)*seg-90)*Math.PI/180;s+='<path d="M0 0L'+(R*Math.cos(a0)).toFixed(1)+' '+(R*Math.sin(a0)).toFixed(1)+'A'+R+' '+R+' 0 0 1 '+(R*Math.cos(a1)).toFixed(1)+' '+(R*Math.sin(a1)).toFixed(1)+'Z" fill="'+cols[i%cols.length]+'" stroke="#fffdf7" stroke-width="3"/>';const am=(i+.5)*seg-90;s+='<text transform="rotate('+am.toFixed(1)+') translate(86 4)" text-anchor="middle">'+esc(it[0])+'</text>'});s+='</g><circle r="22" fill="#fffdf7" stroke="#d4a537" stroke-width="4"/><text y="7" text-anchor="middle" style="font-size:20px">🌳</text><path d="M-14 -172L14 -172L0 -142Z" fill="#7b3b2a" stroke="#fffdf7" stroke-width="3"/></svg>';host.innerHTML=s;const g=host.querySelector(".rot");let cur=0;return{spin(i){const t=-(i+.5)*seg,delta=((t-cur)%360+360)%360;cur=cur+360*6+delta;g.style.transform="rotate("+cur+"deg)";return sleep(matchMedia("(prefers-reduced-motion: reduce)").matches?200:4800)}}}
+const cw=makeWheel($("curseWheel"),PUN,["#e8c9a6","#b9d1ad","#f1d58f","#d6b394","#cfe0c4","#e9b8a6","#c8d9a0"]);
+const qw=makeWheel($("queenWheel"),QP,["#f1d58f","#cfe0c4","#e8c9a6","#f6e3a8","#b9d1ad","#efd7b8","#e4cf8a"]);
+
+/* ---------- forest scene ---------- */
+function forest(){const all=Object.values(P);let A=0,D=0;all.forEach(p=>{A+=cnt(p);D+=deadN(p)});$("sAlive").textContent=A;$("sDead").textContent=D;$("sGirls").textContent=all.length;
+const tot=tasks().length*Math.max(all.length,1),pc=all.length?Math.min(100,Math.round(A/tot*100)):0;$("growBar").style.width=pc+"%";$("growTxt").textContent="الغابة نمت "+pc+"% من حجمها الكامل";
+const G=["#5f8f63","#7aa874","#4f7d58","#8db37f","#6b9a66"];let tr=[];for(let i=0;i<A+D;i++)tr.push(i);
+let deadSet=new Set();for(let j=0;j<D;j++)deadSet.add(Math.floor((j+.5)*(A+D)/D));
+const objs=tr.map(i=>({i,x:30+((i*137.508)%940),y:210+((i*61)%110),s:.55+((i*29)%45)/100,dead:deadSet.has(i)})).sort((a,b)=>a.y-b.y);
+let s='<circle cx="830" cy="70" r="38" fill="#f4dd94" opacity=".9"/><path d="M0 210 Q180 150 380 200 T760 185 T1000 200 V340 H0Z" fill="#c9dcbf" opacity=".8"/><path d="M0 250 Q220 205 470 240 T1000 230 V340 H0Z" fill="#b2cfa5"/><path d="M0 300 Q300 270 600 295 T1000 285 V340 H0Z" fill="#9dbf8f"/>';
+if(!objs.length)s+='<g transform="translate(500 290)"><path d="M0 0 V-26" stroke="#7a5a3a" stroke-width="4"/><ellipse cx="-9" cy="-28" rx="10" ry="6" fill="#7aa874" transform="rotate(-25 -9 -28)"/><ellipse cx="9" cy="-30" rx="10" ry="6" fill="#8db37f" transform="rotate(25 9 -30)"/></g><text x="500" y="325" text-anchor="middle" style="font:500 16px Readex Pro" fill="#3f6b4f">أول مهمة تخلص تزرع أول شجرة</text>';
+objs.forEach(o=>{const c=G[o.i%G.length];s+='<g transform="translate('+o.x.toFixed(0)+' '+o.y+') scale('+o.s.toFixed(2)+')">';if(o.dead)s+='<path d="M-4 0 V-34 M0 -20 L-14 -34 M0 -26 L12 -40" stroke="#8a6a4e" stroke-width="5" stroke-linecap="round" fill="none"/><text x="0" y="-44" text-anchor="middle" style="font-size:18px">💀</text>';else if(o.i%3===0)s+='<rect x="-4" y="-22" width="8" height="22" rx="2" fill="#8a5d3b"/><circle cy="-42" r="26" fill="'+c+'"/><circle cx="-10" cy="-50" r="9" fill="#fff" opacity=".18"/>';else s+='<rect x="-4" y="-16" width="8" height="16" rx="2" fill="#8a5d3b"/><path d="M0 -78 L-26 -32 H-12 L-30 -10 H30 L12 -32 H26Z" fill="'+c+'"/>';s+='</g>'});$("forest").innerHTML=s}
+
+/* ---------- renders ---------- */
+function header(){const t=today(),n=dd(t,END);$("cdEnd").innerHTML=n>0?'باقي <b>'+n+'</b> يوم على نهاية المنافسة':(n===0?'<b>اليوم آخر يوم!</b>':'<b>خلصت المنافسة 🎉</b>');const nx=Object.keys(EX).find(d=>d>=t);$("cdEx").innerHTML=nx?(nx===t?'اليوم اختبار <b>'+EX[nx]+'</b> بالتوفيق!':'اختبار <b>'+EX[nx]+'</b> بعد '+dd(t,nx)+' يوم'):'خلصت الاختبارات';const m=me();$("mePts").hidden=!m;$("swap").hidden=!m;if(m)$("mePts").textContent=pts(m)+" نقطة"}
+function msg(){let h="";if(err)h='<div class="card">'+esc(err)+'</div>';else if(!ready)h='<div class="card mut">جاري تحميل الغابة…</div>';$("msg").innerHTML=h}
+function reg(){const b=$("reg");if(!ready||err||me()||!uid){b.innerHTML="";return}if(b.querySelector("#nm"))return;
+const c={c:0,m:0};Object.values(P).forEach(p=>c[tk(p)]++);
+b.innerHTML='<div class="card"><h2>ادخلي الغابة 🌳</h2><form id="rf"><input type="text" id="nm" maxlength="20" placeholder="اسمك" autocomplete="off" style="width:100%"><div class="teams">'+["c","m"].map(k=>'<label class="'+(c[k]>=4?"full":"")+'"><input type="radio" name="tm" id="tm'+k+'" value="'+k+'"'+(c[k]>=4?" disabled":"")+'> <span><b>'+TEAM[k]+'</b><br><span class="mut">'+c[k]+' من 4'+(c[k]>=4?' · اكتمل':'')+'</span></span></label>').join("")+'</div><button class="pri" type="submit" style="width:100%">ازرعي نفسك في الغابة</button><p class="mut" id="rm"></p></form>'+(Object.keys(P).length?'<p class="mut" style="margin-bottom:6px">مسجلة من جهاز ثاني؟ اضغطي على اسمك:</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+Object.entries(P).map(([id,p])=>'<button type="button" data-claim="'+esc(id)+'">'+esc(p.name)+'</button>').join("")+'</div>':'')+'</div>';
+b.querySelectorAll("[data-claim]").forEach(x=>x.onclick=()=>{uid=x.dataset.claim;ls.set("ff-uid",uid);render()});
+$("rf").onsubmit=async e=>{e.preventDefault();const n=$("nm").value.trim(),k=$("tmc").checked?"c":$("tmm").checked?"m":null;if(!n)return $("rm").textContent="اكتبي اسمك";if(!k)return $("rm").textContent="اختاري فريقك";if(Object.values(P).some(p=>p.name===n))return $("rm").textContent="هذا الاسم مسجل، اختاري اسم ثاني";if(Object.values(P).filter(p=>tk(p)===k).length>=4)return $("rm").textContent="الفريق اكتمل، اختاري الثاني";if(Object.keys(P).length>=8)return $("rm").textContent="الغابة اكتملت بالثمان بنات";
+$("rm").textContent="جاري التسجيل…";const d={name:n,team:k,done:{},deaths:[],studyMin:0,sessions:0,imm:0,dbl:false,at:Date.now()};try{await db.doc("players/"+uid).set(d);P[uid]={...d,_id:uid};log(n+" دخلت الغابة مع "+TEAM[k]);confetti();render()}catch(x){$("rm").textContent="ما انحفظ التسجيل. تأكدي من النت وجربي مرة ثانية."}}}
+function taskLi(t){const m=me(),v=m&&m.done&&m.done[t.id];return'<li><label class="'+(v?"done":"")+'"><input type="checkbox" data-t="'+esc(t.id)+'"'+(v?" checked":"")+(m?"":" disabled")+'><span><span class="s">'+esc(t.s)+'</span><span class="t">'+esc(t.t)+'</span></span>'+(t.d<"2026-12-19"?'<span class="bon">إنجاز +15</span>':(v&&v.x>1?'<span class="bon">دبل ⚡</span>':''))+'</label></li>'}
+function home(){forest();const t=today(),L=tasks().filter(x=>x.d===t);$("homeTasks").innerHTML=(EX[t]?'<li class="exam">اليوم اختبار '+EX[t]+'، بالتوفيق!</li>':'')+(L.map(taskLi).join("")||'<li class="mut">ما فيه مهام لليوم في الجدول</li>')+(me()?'':'<li class="mut">سجّلي فوق عشان تعلّمين على مهامك</li>');
+const B=Object.values(P).sort((a,b)=>pts(b)-pts(a));$("homeTop").innerHTML=B.slice(0,8).map((p,i)=>'<div class="row'+(i===0&&pts(p)>0?" q":"")+'"><div class="r">'+(i===0&&pts(p)>0?"👑":i+1)+'</div><div><span class="n">'+esc(p.name)+'</span> <span class="chip '+tk(p)+'">'+(tk(p)==="c"?"قهوة":"ماتشا")+'</span></div><div class="p">'+pts(p)+'</div></div>').join("")||'<p class="mut">ما فيه أحد مسجل للحين</p>';
+$("homeTeams").innerHTML=teamsBar();$("homeQueen").innerHTML=queenCard(true);
+$("feed").innerHTML=LOG.length?LOG.slice(0,12).map(l=>'<li>'+esc(l.t)+'<small>'+ago(l.at)+'</small></li>').join(""):'<li class="mut">ما صار شي للحين</li>';
+if(t>=END){const W=B[0],tc=teamPts("c"),tm=teamPts("m");let ss=0,mn=0,A=0;Object.values(P).forEach(p=>{ss+=p.sessions||0;mn+=p.studyMin||0;A+=cnt(p)});$("finalBox").innerHTML='<div class="card final"><div style="font-size:56px">🏆</div><h2>ختام غابة الفاينل</h2><p style="font-size:18px">ملكة الغابة: <b>'+esc(W?W.name:"—")+'</b> 👑 · الفريق الفايز: <b>'+(tc===tm?"تعادل!":TEAM[tc>tm?"c":"m"])+'</b></p><div class="fst"><div><b>'+A+'</b>شجرة</div><div><b>'+ss+'</b>جلسة مذاكرة</div><div><b>'+Math.round(mn/60)+'</b>ساعة مذاكرة</div><div><b>'+(W?pts(W):0)+'</b>نقاط الملكة</div></div></div>';if(!home.f){home.f=1;setTimeout(()=>confetti(220),400)}}else $("finalBox").innerHTML=""}
+function ago(a){const m=Math.round((Date.now()-a)/6e4);return m<1?"الحين":m<60?"قبل "+m+" د":m<1440?"قبل "+Math.round(m/60)+" س":"قبل "+Math.round(m/1440)+" يوم"}
+function teamsBar(){const c=teamPts("c"),m=teamPts("m"),A=Math.max(c,0),B=Math.max(m,0),t=A+B||1;return'<div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:var(--cof)">'+TEAM.c+' '+c+'</span><span style="color:var(--mat)">'+m+' '+TEAM.m+'</span></div><div class="tbar"><i style="width:'+(A/t*100)+'%;background:var(--cof)"></i><i style="width:'+(B/t*100)+'%;background:var(--mat)"></i></div><p class="mut" style="margin:0">'+(c===m?"تعادل! مين بتكسره؟":(c>m?TEAM.c:TEAM.m)+" متقدم بـ"+Math.abs(c-m)+" نقطة")+'</p>'}
+function taskView(){const L=tasks(),ds=[...new Set(L.map(t=>t.d).concat(Object.keys(EX)))].sort(),t=today();if(!sel||!ds.includes(sel))sel=ds.includes(t)?t:(t<ds[0]?ds[0]:ds[ds.length-1]);
+$("days").innerHTML=ds.map(d=>'<button data-d="'+d+'" class="'+(d===sel?"on ":"")+(EX[d]?"x":"")+'">'+AR[new Date(d+"T12:00").getDay()]+'<small>'+dl(d)+'</small></button>').join("");
+const X=L.filter(x=>x.d===sel);$("tl").innerHTML=(EX[sel]?'<li class="exam">اختبار '+EX[sel]+' 📚</li>':'')+(X.map(taskLi).join("")||(EX[sel]?'':'<li class="mut">ما فيه مهام هذا اليوم</li>'));
+const m=me();$("myStats").innerHTML=m?'<span>خلصتي <b>'+cnt(m)+'</b> من '+L.length+'</span><span>باقي <b>'+(L.length-cnt(m))+'</b></span><span>نقاطك <b>'+pts(m)+'</b></span><span>فريقك <b>'+teamPts(tk(m))+'</b></span>'+(m.dbl?'<span>⚡ مهمتك الجاية دبل</span>':'')+(m.imm?'<span>🛡️ عندك حصانة</span>':''):''}
+$("days").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sel=b.dataset.d;taskView()}});
+document.addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.t;if(!id||!me())return;const m=me(),d={...(m.done||{})},M=tmap();if(e.target.checked){const x=m.dbl?2:1;d[id]={a:Date.now(),x};const p={done:d};if(m.dbl)p.dbl=false;upd(p);const n=tp(M[id])*x;toast("+"+n+" نقطة · انزرعت شجرة 🌳");if(cnt({done:d})===tasks().length){confetti(260);log(m.name+" خلصت الجدول كامل! 🏆")}}else{delete d[id];upd({done:d})}});
+function teams(){const c={c:[],m:[]};Object.values(P).forEach(p=>c[tk(p)].push(p.name));$("vs").innerHTML=["c","m"].map(k=>'<div class="tm '+k+'">'+TEAM[k]+'<b>'+teamPts(k)+'</b>نقطة · '+c[k].length+' من 4<ul>'+(c[k].map(n=>'<li>'+esc(n)+'</li>').join("")||'<li>ما فيه أحد للحين</li>')+'</ul></div>').join("");
+const a=Math.max(teamPts("c"),0),b=Math.max(teamPts("m"),0),t=a+b||1;$("tbar").innerHTML='<i style="width:'+(a/t*100)+'%;background:var(--cof)"></i><i style="width:'+(b/t*100)+'%;background:var(--mat)"></i>';$("lead").textContent=a===b?"تعادل!":(a>b?TEAM.c:TEAM.m)+" متقدم بـ"+Math.abs(teamPts("c")-teamPts("m"))+" نقطة";
+const L=tasks().length,B=Object.values(P).sort((x,y)=>pts(y)-pts(x));if(B.length)$("board").innerHTML=B.map((p,i)=>'<div class="row'+(i===0&&pts(p)>0?" q":"")+'"><div class="r">'+(i===0&&pts(p)>0?"👑":i+1)+'</div><div><span class="n">'+esc(p.name)+'</span> <span class="chip '+tk(p)+'">'+(tk(p)==="c"?"قهوة":"ماتشا")+'</span><div class="pg"><i style="width:'+Math.round(cnt(p)/L*100)+'%"></i></div><span class="mut">'+cnt(p)+' من '+L+' مهمة · '+(p.studyMin||0)+' دقيقة مذاكرة'+(deadN(p)?' · 💀 '+deadN(p):'')+'</span></div><div class="p">'+pts(p)+'</div></div>').join("")}
+function curse(){const m=me();$("crimeBtn").disabled=!m||spinning;$("crimeNote").textContent=m?(m.imm?"🛡️ عندك بطاقة حصانة، أول اعتراف ما عليه شي":""):"سجلي في الغابة أول";
+const R=[];Object.values(P).forEach(p=>(p.deaths||[]).forEach(d=>R.push({n:p.name,d})));R.sort((a,b)=>b.d.a-a.d.a);$("crimes").innerHTML=R.length?R.slice(0,15).map(r=>'<li><b>'+esc(r.n)+'</b>: '+(r.d.imm?'🛡️ نجت بالحصانة':esc(PUN[r.d.p]?PUN[r.d.p][0]:"")+' <span class="mut">'+esc(PUN[r.d.p]?PUN[r.d.p][1]:"")+'</span>')+' <small class="mut">'+ago(r.d.a)+'</small></li>').join(""):'<li class="mut">الغابة آمنة للحين</li>'}
+$("crimeBtn").onclick=async()=>{const m=me();if(!m||spinning)return;const D=[...(m.deaths||[])];
+if(m.imm>0){D.push({a:Date.now(),imm:true});upd({deaths:D,imm:m.imm-1});log(m.name+" ماتت شجرتها بس الحصانة أنقذتها 🛡️");return modal("🛡️","نجوتي!","بطاقة الحصانة أنقذتك: لا عقاب ولا خصم هالمرة")}
+const i=Math.floor(Math.random()*PUN.length);D.push({a:Date.now(),p:i});spinning=true;upd({deaths:D});log(m.name+" قتلت شجرة 💀 وطلع لها: "+PUN[i][0]);await cw.spin(i);spinning=false;curse();modal("💀",PUN[i][0],PUN[i][1])};
+function crowned(){return WK.filter(w=>today()>=w.crown)}
+function queenCard(short){const C=crowned().reverse();if(!C.length){const w=WK[0],l=leader(w);return'<p style="margin:0">أول ملكة تتتوج يوم '+dl(w.crown)+'.</p>'+(l?'<p class="mut">متصدرة الأسبوع الحين: <b>'+esc(l.p.name)+'</b> بـ'+l.v+' نقطة</p>':'')}
+const w=C[0],q=QD[w.id];if(q)return'<div style="font-size:40px">👑</div><h3 style="margin:.2em 0">'+esc(q.name)+'</h3><p class="mut" style="margin:0">ملكة '+w.n+' · جائزتها: <b>'+esc(QP[q.prize]?QP[q.prize][0]:"")+'</b></p>'+(short?'':'<p>'+esc(QP[q.prize]?QP[q.prize][1]:"")+'</p>');
+const l=leader(w);if(!l)return'<p>ما فيه ملكة لـ'+w.n+'</p>';return'<div style="font-size:40px">👑</div><h3 style="margin:.2em 0">'+esc(l.p.name)+'</h3><p class="mut" style="margin:0">ملكة '+w.n+' بـ'+l.v+' نقطة · بانتظارها تدوّر عجلة الجوائز</p>'+(!short&&(l.p._id===uid||owner)?'<button class="gold big" id="qSpin" style="margin-top:12px">دوّري عجلة الجوائز 👑</button>':'')}
+function queen(){$("queenNow").innerHTML='<div class="card">'+queenCard(false)+'</div>';const b=$("qSpin");if(b)b.onclick=spinQueen;
+const w=WK.find(x=>today()>=x.from&&today()<=x.to)||WK[WK.length-1];const R=Object.values(P).map(p=>({p,v:wkPts(p,w)})).sort((a,b)=>b.v-a.v);$("weekRace").innerHTML='<p class="mut" style="margin-top:0">'+w.n+' · التتويج يوم '+dl(w.crown)+'</p>'+(R.map((r,i)=>'<div class="row"><div class="r">'+(i+1)+'</div><div class="n">'+esc(r.p.name)+'</div><div class="p">'+r.v+'</div></div>').join("")||'<p class="mut">ما فيه أحد للحين</p>');
+const H=WK.filter(w=>QD[w.id]);$("queens").innerHTML=H.length?H.map(w=>'<li>👑 <b>'+esc(QD[w.id].name)+'</b> · '+w.n+' · '+esc(QP[QD[w.id].prize]?QP[QD[w.id].prize][0]:"")+'</li>').join(""):'<li class="mut">ما تتوجت ملكة للحين</li>'}
+async function spinQueen(){const C=crowned().reverse(),w=C[0];if(!w||QD[w.id]||spinning)return;const l=leader(w);if(!l)return;const i=Math.floor(Math.random()*QP.length);spinning=true;$("qSpin").disabled=true;const d={uid:l.p._id,name:l.p.name,prize:i,at:Date.now()};try{const s=await db.doc("queens/"+w.id).get();if(s.exists){spinning=false;return toast("الجائزة انسحبت من قبل")}await db.doc("queens/"+w.id).set(d)}catch(e){spinning=false;return toast("ما انحفظ، جربي مرة ثانية")}QD[w.id]={...d,_id:w.id};log("👑 "+l.p.name+" تتوجت ملكة "+w.n+" وجائزتها: "+QP[i][0]);await qw.spin(i);spinning=false;queen();confetti(220);modal("👑","يا جلالة الملكة "+l.p.name+"!",QP[i][0]+": "+QP[i][1])}
+function boxes(){const t=today();$("boxes").innerHTML=BOX.map(([d,em,ti,tx])=>{const b=BX[d],ok=t>=d;return'<div class="bx'+(b?" open":ok?" ready":"")+'" id="bx'+d+'"><svg viewBox="0 0 100 100"><rect x="14" y="44" width="72" height="48" rx="6" fill="'+(b?"#a8c3a0":ok?"#d4a537":"#c9bfae")+'"/><rect x="46" y="44" width="8" height="48" fill="#fffdf7" opacity=".75"/><g class="lid"><rect x="8" y="30" width="84" height="16" rx="5" fill="'+(b?"#8fb486":ok?"#e9c46a":"#d8cfbf")+'"/><path d="M50 30 C38 14 30 22 44 30 M50 30 C62 14 70 22 56 30" stroke="#a47551" stroke-width="4" fill="none"/></g>'+(b?'<text x="50" y="78" text-anchor="middle" style="font-size:26px">'+em+'</text>':'')+'</svg><div><b>بعد '+EX[d]+'</b><div class="mut">'+dl(d)+'</div></div>'+(b?'<p>'+esc(ti)+'</p><span class="mut">'+esc(tx)+'</span><span class="mut">فتحته: '+esc(nm(b.by))+(b.victim?' · الضحية: '+esc(nm(b.victim))+' ('+esc(PUN[b.vp]?PUN[b.vp][0]:"")+')':'')+'</span>':ok?'<button class="gold" data-b="'+d+'"'+(me()?"":" disabled")+'>افتحي الصندوق</button>':'<span class="mut" style="margin-top:auto">🔒 مقفل</span>')+'</div>'}).join("")}
+$("boxes").addEventListener("click",async e=>{const btn=e.target.closest("[data-b]");if(!btn||!me())return;const d=btn.dataset.b,B=BOX.find(x=>x[0]===d),m=me();btn.disabled=true;const el=$("bx"+d);el.classList.add("shake");
+try{const s=await db.doc("boxes/"+d).get();if(s.exists){toast("سبقتك وحدة وفتحته 😭");return}await db.doc("boxes/"+d).set({by:uid,team:tk(m),at:Date.now()})}catch(x){toast("ما انفتح، جربي مرة ثانية");btn.disabled=false;return}
+BX[d]={by:uid,team:tk(m),at:Date.now(),_id:d};await sleep(900);const fx=B[4];if(fx.imm)upd({imm:(m.imm||0)+1});if(fx.dbl)upd({dbl:true});log("🎁 "+m.name+" فتحت صندوق "+EX[d]+": "+B[2]);boxes();confetti();
+if(fx.swap){const R=Object.entries(P).filter(([id,p])=>tk(p)!==tk(m));modal(B[1],B[2],B[3],'<div style="display:grid;gap:8px;margin-bottom:8px">'+R.map(([id,p])=>'<button data-v="'+esc(id)+'">'+esc(p.name)+'</button>').join("")+'</div>');$("mc").querySelectorAll("[data-v]").forEach(x=>x.onclick=async()=>{const v=x.dataset.v,i=Math.floor(Math.random()*PUN.length);try{await db.doc("boxes/"+d).update({victim:v,vp:i})}catch(e){}BX[d]={...BX[d],victim:v,vp:i};log("😈 "+m.name+" اختارت "+nm(v)+" وطلع لها: "+PUN[i][0]);boxes();modal("😈",nm(v)+" بتنفذ: "+PUN[i][0],PUN[i][1])})}
+else modal(B[1],B[2],B[3])});
+
+/* ---------- timer ---------- */
+let dur=25;const DUR=[25,45,60];
+function tState(){return ls.get("ff-t")}
+function timerUI(){const s=tState(),now=Date.now();let left=dur*60,frac=0,kind="focus";if(s){kind=s.kind;left=Math.max(0,Math.round((s.end-now)/1000));frac=1-left/(s.dur*60)}
+$("tTime").textContent=pad(Math.floor(left/60))+":"+pad(left%60);
+const C=2*Math.PI*100,sc=(.35+.65*frac).toFixed(2),brk=s&&kind==="break";$("ringSvg").innerHTML='<circle cx="120" cy="120" r="100" fill="none" stroke="var(--sage)" stroke-width="14"/><circle cx="120" cy="120" r="100" fill="none" stroke="'+(brk?"#d4a537":"#5f8f63")+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-frac)).toFixed(1)+'" transform="rotate(-90 120 120)"/>'+(brk?'<text x="120" y="118" text-anchor="middle" style="font-size:54px">☕</text>':'<g transform="translate(120 140) scale('+sc+')"><rect x="-6" y="-10" width="12" height="34" rx="3" fill="#8a5d3b"/><path d="M0 -92 L-40 -28 H-18 L-46 6 H46 L18 -28 H40Z" fill="#5f8f63"/></g>');
+if(!s){$("durs").innerHTML=DUR.map(x=>'<button data-m="'+x+'" class="'+(x===dur?"on":"")+'">'+x+' دقيقة</button>').join("");$("tActs").innerHTML='<button class="pri big" id="tGo"'+(me()?"":" disabled")+'>ازرعي شجرة الجلسة 🌱</button><button id="tBrk">استراحة 5 د ☕</button>'}else{$("durs").innerHTML="";$("tActs").innerHTML='<button id="tStop">'+(brk?"إنهاء الاستراحة":"أستسلم 🥀")+'</button>'}
+const m=me();let G=0,S=0;Object.values(P).forEach(p=>{G+=p.studyMin||0;S+=p.sessions||0});$("tStats").innerHTML=(m?'<span>جلساتك <b>'+(m.sessions||0)+'</b></span><span>دقايقك <b>'+(m.studyMin||0)+'</b></span>':'')+'<span>القروب كله <b>'+Math.round(G/60*10)/10+'</b> ساعة · '+S+' جلسة</span>'}
+$("v-timer").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.m){dur=+b.dataset.m;timerUI()}else if(b.id==="tGo"){ls.set("ff-t",{end:Date.now()+dur*6e4,dur,kind:"focus"});timerUI()}else if(b.id==="tBrk"){ls.set("ff-t",{end:Date.now()+5*6e4,dur:5,kind:"break"});timerUI()}else if(b.id==="tStop"){const s=tState();ls.set("ff-t",null);timerUI();if(s&&s.kind==="focus")modal("🥀","شجرة الجلسة ذبلت","مو مشكلة، ازرعي وحدة ثانية وكمّلي")}});
+setInterval(()=>{const s=tState();if(!s)return;if(Date.now()>=s.end){if(s.kind==="focus"){if(!me())return;ls.set("ff-t",null);const m=me();upd({studyMin:(m.studyMin||0)+s.dur,sessions:(m.sessions||0)+1});log("⏱️ "+m.name+" خلصت جلسة "+s.dur+" دقيقة");confetti();modal("🌳","كبرت شجرتك!","خلصتي جلسة "+s.dur+" دقيقة. خذي استراحة وارجعي")}else{ls.set("ff-t",null);modal("☕","خلصت الاستراحة","يلا نرجع للغابة!")}if(view==="timer")timerUI()}else if(view==="timer")timerUI()},1000);
+
+/* ---------- admin ---------- */
+function admin(){$("admLock").hidden=owner;$("admBody").hidden=!owner;if(!owner)return;const a=document.activeElement;if(a&&a.closest&&a.closest("#v-admin")&&a.tagName!=="BUTTON")return;
+const E=Object.entries(P);$("admPlayers").innerHTML=E.length?'<table><tr><th>الاسم</th><th>الفريق</th><th>النقاط</th><th>تعديل ±</th><th></th></tr>'+E.map(([id,p])=>'<tr><td>'+esc(p.name)+'</td><td><select data-tm="'+esc(id)+'"><option value="c"'+(tk(p)==="c"?" selected":"")+'>القهوة</option><option value="m"'+(tk(p)==="m"?" selected":"")+'>الماتشا</option></select></td><td><b>'+pts(p)+'</b></td><td><input type="number" data-adj="'+esc(id)+'" value="'+(+ADJ[id]||0)+'"></td><td><button class="del" data-del="'+esc(id)+'">حذف</button></td></tr>').join("")+'</table><p class="mut">«تعديل ±» يضيف أو ينقص نقاط لتصحيح أي خطأ، ويتحفظ لما تطلعين من الخانة.</p>':'<p class="mut">ما فيه بنات مسجلات للحين</p>';
+if(!$("admDay").value)$("admDay").value=today()<"2026-12-17"?"2026-12-17":today()>END?END:today();const d=$("admDay").value;$("admTasks").innerHTML=tasks().filter(t=>t.d===d).map(t=>'<li style="display:flex;gap:8px;align-items:center"><span style="flex:1"><b>'+esc(t.s)+'</b> · <span dir="auto">'+esc(t.t)+'</span></span><button class="del" data-dt="'+esc(t.id)+'">حذف</button></li>').join("")||'<li class="mut">ما فيه مهام هذا اليوم</li>';
+$("admQB").innerHTML='<p class="mut">إذا صار خطأ، تقدرين تعيدين الملكة أو الصندوق، وبعدها ينسحب من جديد.</p>'+WK.map(w=>'<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">'+w.n+': '+(QD[w.id]?'👑 '+esc(QD[w.id].name):'ما انسحبت')+'</span>'+(QD[w.id]?'<button data-rq="'+w.id+'">إعادة</button>':'')+'</div>').join("")+BOX.map(b=>'<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">صندوق '+EX[b[0]]+': '+(BX[b[0]]?'مفتوح':'مقفل')+'</span>'+(BX[b[0]]?'<button data-rb="'+b[0]+'">إعادة قفله</button>':'')+'</div>').join("");
+$("admLog").innerHTML=LOG.map(l=>'<li>'+esc(l.t)+'<small>'+ago(l.at)+'</small></li>').join("")||'<li class="mut">فاضي</li>'}
+function saveTasks(L){TASKS=L;render();W("admin/tasks",()=>db.doc("admin/tasks").set({list:L}))}
+$("v-admin").addEventListener("change",e=>{const x=e.target;if(x.id==="admDay")return admin();if(x.dataset.tm)W("players/"+x.dataset.tm,()=>db.doc("players/"+x.dataset.tm).update({team:x.value}));if(x.dataset.adj!=null){const A={...ADJ};A[x.dataset.adj]=+x.value||0;ADJ=A;W("admin/adj",()=>db.doc("admin/adj").set(A));setTimeout(render,50)}});
+let delArm=null;$("v-admin").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+if(b.dataset.del){if(delArm!==b.dataset.del){delArm=b.dataset.del;b.textContent="متأكدة؟";return}delArm=null;W("players/"+b.dataset.del,()=>db.doc("players/"+b.dataset.del).delete());delete P[b.dataset.del];render()}
+if(b.dataset.dt)saveTasks(tasks().filter(t=>t.id!==b.dataset.dt));
+if(b.id==="admAdd"){const s=$("admS").value.trim(),t=$("admT").value.trim(),d=$("admDay").value;if(!s||!t||!d)return toast("اكتبي المادة والمهمة واختاري اليوم");saveTasks(tasks().concat([{id:"n"+Date.now().toString(36),d,s,t}]));$("admS").value="";$("admT").value="";toast("انضافت المهمة")}
+if(b.dataset.rq){W("queens/"+b.dataset.rq,()=>db.doc("queens/"+b.dataset.rq).delete());delete QD[b.dataset.rq];render()}
+if(b.dataset.rb){W("boxes/"+b.dataset.rb,()=>db.doc("boxes/"+b.dataset.rb).delete());delete BX[b.dataset.rb];render()}});
+
+/* ---------- routing ---------- */
+const VIEWS=["home","tasks","teams","timer","curse","queen","boxes","admin"];
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v="home";view=v;document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));render()}
+addEventListener("hashchange",route);
+function render(){header();msg();reg();({home,tasks:taskView,teams,timer:timerUI,curse,queen,boxes,admin}[view]||home)();if(view!=="home")forest()}
+route();
+
+/* ---------- data ---------- */
+const FIREBASE_CONFIG={apiKey:"AIzaSyA_V87V-8LOytPo2gJFDRmh76TWnPkYqz8",authDomain:"final-forest.firebaseapp.com",projectId:"final-forest",storageBucket:"final-forest.firebasestorage.app",messagingSenderId:"1017799871718",appId:"1:1017799871718:web:cf06dd6a69b46aefe73f27"};
+const PIN="1919";
+uid=ls.get("ff-uid");if(!uid){uid="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);ls.set("ff-uid",uid)}
+owner=ls.get("ff-admin")===1;
+$("swap").onclick=()=>{uid="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);ls.set("ff-uid",uid);$("reg").innerHTML="";render();scrollTo(0,0)};
+$("admIn").onclick=()=>{if($("admPin").value.trim()===PIN){owner=true;ls.set("ff-admin",1);$("navAdmin").hidden=false;render()}else toast("الرمز غلط")};
+$("navAdmin").hidden=!owner;
+const to=setTimeout(()=>{if(!ready){err="ما قدرنا نوصل لبيانات الغابة. تأكدي من النت وحدّثي الصفحة.";render()}},12000);
+try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore()}catch(e){db=null}
+if(!db){clearTimeout(to);err="ما قدرنا نشغّل قاعدة البيانات. حدّثي الصفحة.";render()}else{
+const map=(s,o={})=>{s.docs.forEach(d=>o[d.id]={...d.data(),_id:d.id});return o};
+db.collection("players").onSnapshot(s=>{clearTimeout(to);P=map(s);ready=true;err="";render()},()=>{clearTimeout(to);err="ما قدرنا نقرأ بيانات الغابة.";render()});
+db.collection("admin").onSnapshot(s=>{const o=map(s);TASKS=o.tasks?o.tasks.list:null;const a={...(o.adj||{})};delete a._id;ADJ=a;render()},()=>{});
+db.collection("boxes").onSnapshot(s=>{BX=map(s);render()},()=>{});
+db.collection("queens").onSnapshot(s=>{QD=map(s);render()},()=>{});
+db.collection("log").orderBy("at","desc").limit(40).onSnapshot(s=>{LOG=s.docs.map(d=>d.data());render()},()=>{});}
+}
+</script>
+</body>
+</html>
