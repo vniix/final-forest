@@ -13,6 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f1e6,#141c17);--card:light-dark(#fffdf7,#1d2820);--ink:light-dark(#2c3328,#eef2e8);--mut:light-dark(#6f7566,#a9b4a3);--line:light-dark(#e7dfcc,#2d3b31);--sage:light-dark(#dbe7d3,#26372b);--leaf:#5f8f63;--deep:light-dark(#3f6b4f,#8cc49a);--wood:#a47551;--gold:#d4a537;--cof:#8b5a3c;--mat:#6f9a5c;--soft:light-dark(#efe7d6,#222e25)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.15;margin:0 0 .5em}h2{font-size:clamp(24px,4vw,32px)}h3{font-size:19px}
 button,input,select{font:inherit;font-size:16px;color:inherit}
@@ -81,6 +82,8 @@ main>section{display:none}main>section.on{display:block}
 <style>
 .scene{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(light-dark(#fdf6e3,#1b2a22),light-dark(#e3eedb,#20342a))}
 .scene svg{display:block;width:100%;height:clamp(220px,34vw,380px)}
+.scene .sn{animation:snow 8s linear infinite;filter:drop-shadow(0 0 1px #9fb3c8)}
+@keyframes snow{from{transform:translateY(-40px)}to{transform:translateY(360px)}}
 .scene .ov{position:absolute;inset-inline:16px;top:14px;display:flex;gap:10px;flex-wrap:wrap}
 .scene .ov span{background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:14px;padding:6px 14px;font-size:14px}
 .scene .ov b{font-size:22px;display:block;line-height:1.1;color:var(--deep)}
@@ -256,7 +259,7 @@ main>section{display:none}main>section.on{display:block}
 <div class="card sec"><h3>المهام</h3><div class="addrow"><input type="date" id="admDay" min="2026-12-17" max="2027-01-06"></div><ul class="plist" id="admTasks"></ul>
 <div class="addrow"><input type="text" id="admS" placeholder="المادة"><input type="text" id="admT" placeholder="المهمة"><button class="pri" id="admAdd">إضافة مهمة</button></div></div>
 <div class="card sec"><h3>الملكات والصناديق</h3><div id="admQB"></div></div>
-<div class="card sec"><h3>سجل الأحداث</h3><ul class="feed" id="admLog"></ul></div>
+<div class="card sec"><h3>سجل الأحداث</h3><button class="del" id="clrLog" style="margin-bottom:10px">مسح السجل كامل</button><ul class="feed" id="admLog"></ul></div>
 </div>
 </section>
 </main>
@@ -344,7 +347,7 @@ function upd(p){if(!me())return;P[uid]={...P[uid],...p};render();return W("playe
 function log(t){if(!db)return;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);db.doc("log/"+id).set({t,at:Date.now()}).catch(()=>{})}
 
 /* ---------- wheel ---------- */
-function makeWheel(host,items,cols){const n=items.length,seg=360/n,R=150;let s='<svg class="wh" viewBox="-165 -175 330 340"><g class="rot">';items.forEach((it,i)=>{const a0=(i*seg-90)*Math.PI/180,a1=((i+1)*seg-90)*Math.PI/180;s+='<path d="M0 0L'+(R*Math.cos(a0)).toFixed(1)+' '+(R*Math.sin(a0)).toFixed(1)+'A'+R+' '+R+' 0 0 1 '+(R*Math.cos(a1)).toFixed(1)+' '+(R*Math.sin(a1)).toFixed(1)+'Z" fill="'+cols[i%cols.length]+'" stroke="#fffdf7" stroke-width="3"/>';const am=(i+.5)*seg-90;s+='<text transform="rotate('+am.toFixed(1)+') translate(86 4)" text-anchor="middle">'+esc(it[0])+'</text>'});s+='</g><circle r="22" fill="#fffdf7" stroke="#d4a537" stroke-width="4"/><text y="7" text-anchor="middle" style="font-size:20px">🌳</text><path d="M-14 -172L14 -172L0 -142Z" fill="#7b3b2a" stroke="#fffdf7" stroke-width="3"/></svg>';host.innerHTML=s;const g=host.querySelector(".rot");let cur=0;return{spin(i){const t=-(i+.5)*seg,delta=((t-cur)%360+360)%360;cur=cur+360*6+delta;g.style.transform="rotate("+cur+"deg)";return sleep(matchMedia("(prefers-reduced-motion: reduce)").matches?200:4800)}}}
+function makeWheel(host,items,cols){const n=items.length,seg=360/n,R=150;let s='<svg class="wh" viewBox="-165 -175 330 340"><g class="rot">';items.forEach((it,i)=>{const a0=(i*seg-90)*Math.PI/180,a1=((i+1)*seg-90)*Math.PI/180;s+='<path d="M0 0L'+(R*Math.cos(a0)).toFixed(1)+' '+(R*Math.sin(a0)).toFixed(1)+'A'+R+' '+R+' 0 0 1 '+(R*Math.cos(a1)).toFixed(1)+' '+(R*Math.sin(a1)).toFixed(1)+'Z" fill="'+cols[i%cols.length]+'" stroke="#fffdf7" stroke-width="3"/>';const am=(i+.5)*seg-90,fl=am>90&&am<270;s+='<text transform="rotate('+am.toFixed(1)+') translate(88 0)'+(fl?' rotate(180)':'')+'" text-anchor="middle" dominant-baseline="middle">'+esc(it[0])+'</text>'});s+='</g><circle r="22" fill="#fffdf7" stroke="#d4a537" stroke-width="4"/><text y="7" text-anchor="middle" style="font-size:20px">🌳</text><path d="M-14 -172L14 -172L0 -142Z" fill="#7b3b2a" stroke="#fffdf7" stroke-width="3"/></svg>';host.innerHTML=s;const g=host.querySelector(".rot");let cur=0;return{spin(i){const t=-(i+.5)*seg,delta=((t-cur)%360+360)%360;cur=cur+360*6+delta;g.style.transform="rotate("+cur+"deg)";return sleep(matchMedia("(prefers-reduced-motion: reduce)").matches?200:4800)}}}
 const cw=makeWheel($("curseWheel"),PUN,["#e8c9a6","#b9d1ad","#f1d58f","#d6b394","#cfe0c4","#e9b8a6","#c8d9a0"]);
 const qw=makeWheel($("queenWheel"),QP,["#f1d58f","#cfe0c4","#e8c9a6","#f6e3a8","#b9d1ad","#efd7b8","#e4cf8a"]);
 
@@ -354,9 +357,19 @@ const tot=tasks().length*Math.max(all.length,1),pc=all.length?Math.min(100,Math.
 const G=["#5f8f63","#7aa874","#4f7d58","#8db37f","#6b9a66"];let tr=[];for(let i=0;i<A+D;i++)tr.push(i);
 let deadSet=new Set();for(let j=0;j<D;j++)deadSet.add(Math.floor((j+.5)*(A+D)/D));
 const objs=tr.map(i=>({i,x:30+((i*137.508)%940),y:210+((i*61)%110),s:.55+((i*29)%45)/100,dead:deadSet.has(i)})).sort((a,b)=>a.y-b.y);
-let s='<circle cx="830" cy="70" r="38" fill="#f4dd94" opacity=".9"/><path d="M0 210 Q180 150 380 200 T760 185 T1000 200 V340 H0Z" fill="#c9dcbf" opacity=".8"/><path d="M0 250 Q220 205 470 240 T1000 230 V340 H0Z" fill="#b2cfa5"/><path d="M0 300 Q300 270 600 295 T1000 285 V340 H0Z" fill="#9dbf8f"/>';
+const rose=(x,y,r)=>'<g transform="translate('+x+' '+y+')"><path d="M0 0 Q-2 '+(r*2)+' 0 '+(r*3)+'" stroke="#5f8f63" stroke-width="2" fill="none"/><ellipse cx="'+(-r*.9)+'" cy="'+(r*1.6)+'" rx="'+(r*.7)+'" ry="'+(r*.35)+'" fill="#6f9a5c" transform="rotate(-30 '+(-r*.9)+' '+(r*1.6)+')"/><circle r="'+r+'" fill="#f2a7b5"/><circle r="'+(r*.62)+'" fill="#e98aa0"/><circle r="'+(r*.28)+'" fill="#d96b86"/></g>';
+let s='<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8f1"/><stop offset="1" stop-color="#f6f8fb"/></linearGradient></defs><rect width="1000" height="340" fill="url(#sky)"/><circle cx="830" cy="68" r="34" fill="#fff4d6" opacity=".95"/><circle cx="830" cy="68" r="52" fill="#fff4d6" opacity=".25"/><path d="M0 200 Q180 140 380 190 T760 175 T1000 190 V340 H0Z" fill="#eef3f7"/><path d="M0 245 Q220 200 470 235 T1000 225 V340 H0Z" fill="#f7fafc"/><path d="M0 295 Q300 265 600 290 T1000 280 V340 H0Z" fill="#ffffff"/><path d="M0 295 Q300 265 600 290 T1000 280" stroke="#d9e4ec" stroke-width="3" fill="none"/>';
+[[60,318,7],[140,300,6],[255,326,8],[390,312,6],[520,328,7],[655,306,6],[770,322,8],[905,310,7],[960,330,6],[330,296,5]].forEach(([x,y,r])=>s+=rose(x,y,r));
 if(!objs.length)s+='<g transform="translate(500 290)"><path d="M0 0 V-26" stroke="#7a5a3a" stroke-width="4"/><ellipse cx="-9" cy="-28" rx="10" ry="6" fill="#7aa874" transform="rotate(-25 -9 -28)"/><ellipse cx="9" cy="-30" rx="10" ry="6" fill="#8db37f" transform="rotate(25 9 -30)"/></g><text x="500" y="325" text-anchor="middle" style="font:500 16px Readex Pro" fill="#3f6b4f">أول مهمة تخلص تزرع أول شجرة</text>';
-objs.forEach(o=>{const c=G[o.i%G.length];s+='<g transform="translate('+o.x.toFixed(0)+' '+o.y+') scale('+o.s.toFixed(2)+')">';if(o.dead)s+='<path d="M-4 0 V-34 M0 -20 L-14 -34 M0 -26 L12 -40" stroke="#8a6a4e" stroke-width="5" stroke-linecap="round" fill="none"/><text x="0" y="-44" text-anchor="middle" style="font-size:18px">💀</text>';else if(o.i%3===0)s+='<rect x="-4" y="-22" width="8" height="22" rx="2" fill="#8a5d3b"/><circle cy="-42" r="26" fill="'+c+'"/><circle cx="-10" cy="-50" r="9" fill="#fff" opacity=".18"/>';else s+='<rect x="-4" y="-16" width="8" height="16" rx="2" fill="#8a5d3b"/><path d="M0 -78 L-26 -32 H-12 L-30 -10 H30 L12 -32 H26Z" fill="'+c+'"/>';s+='</g>'});$("forest").innerHTML=s}
+objs.forEach(o=>{const t=o.i%4;s+='<g transform="translate('+o.x.toFixed(0)+' '+o.y+') scale('+o.s.toFixed(2)+')">';
+if(o.dead)s+='<path d="M-4 0 V-34 M0 -20 L-14 -34 M0 -26 L12 -40" stroke="#8a6a4e" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M-16 -34 h8 M8 -40 h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="0" y="-46" text-anchor="middle" style="font-size:18px">💀</text>';
+else if(t===0)s+='<rect x="-4" y="-16" width="8" height="16" rx="2" fill="#8a5d3b"/><path d="M0 -80 L-28 -32 H-13 L-32 -8 H32 L13 -32 H28Z" fill="#4f7d58"/><path d="M0 -80 L-12 -60 Q0 -54 12 -60Z M-20 -34 Q-6 -28 0 -34 Q6 -28 20 -34 L13 -32 H-13Z M-30 -10 Q-12 -4 0 -10 Q12 -4 30 -10" fill="#fff"/>';
+else if(t===1)s+='<rect x="-4" y="-22" width="8" height="22" rx="2" fill="#8a5d3b"/><circle cy="-42" r="26" fill="#6b9a66"/><path d="M-24 -50 Q-12 -72 0 -68 Q14 -72 24 -50 Q12 -58 0 -56 Q-12 -58 -24 -50Z" fill="#fff"/>';
+else if(t===2)s+='<ellipse cy="-14" rx="26" ry="16" fill="#5f8f63"/><ellipse cx="-12" cy="-22" rx="12" ry="9" fill="#6f9a5c"/>'+rose(-12,-22,6)+rose(8,-26,7)+rose(16,-12,5)+rose(-2,-10,5)+'<path d="M-24 -20 Q-10 -32 4 -28 Q16 -34 24 -22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>';
+else s+='<rect x="-4" y="-22" width="8" height="22" rx="2" fill="#7a5238"/><circle cx="-12" cy="-40" r="17" fill="#f6c6d0"/><circle cx="12" cy="-42" r="18" fill="#f2a7b5"/><circle cy="-56" r="17" fill="#f8d3db"/><path d="M-14 -66 Q0 -78 14 -66 Q0 -70 -14 -66Z" fill="#fff"/><circle cx="-6" cy="-44" r="3" fill="#e98aa0"/><circle cx="10" cy="-50" r="3" fill="#e98aa0"/>';
+s+='</g>'});
+for(let k=0;k<46;k++){const x=(k*211)%1000,y=(k*97)%300,r=1.5+(k%3);s+='<circle class="sn" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff" style="animation-delay:-'+(k%9)+'s;animation-duration:'+(7+k%5)+'s"/>'}
+$("forest").innerHTML=s}
 
 /* ---------- renders ---------- */
 function header(){const t=today(),n=dd(t,END);$("cdEnd").innerHTML=n>0?'باقي <b>'+n+'</b> يوم على نهاية المنافسة':(n===0?'<b>اليوم آخر يوم!</b>':'<b>خلصت المنافسة 🎉</b>');const nx=Object.keys(EX).find(d=>d>=t);$("cdEx").innerHTML=nx?(nx===t?'اليوم اختبار <b>'+EX[nx]+'</b> بالتوفيق!':'اختبار <b>'+EX[nx]+'</b> بعد '+dd(t,nx)+' يوم'):'خلصت الاختبارات';const m=me();$("mePts").hidden=!m;$("swap").hidden=!m;if(m)$("mePts").textContent=pts(m)+" نقطة"}
@@ -427,6 +440,7 @@ let delArm=null;$("v-admin").addEventListener("click",e=>{const b=e.target.close
 if(b.dataset.del){if(delArm!==b.dataset.del){delArm=b.dataset.del;b.textContent="متأكدة؟";return}delArm=null;W("players/"+b.dataset.del,()=>db.doc("players/"+b.dataset.del).delete());delete P[b.dataset.del];render()}
 if(b.dataset.dt)saveTasks(tasks().filter(t=>t.id!==b.dataset.dt));
 if(b.id==="admAdd"){const s=$("admS").value.trim(),t=$("admT").value.trim(),d=$("admDay").value;if(!s||!t||!d)return toast("اكتبي المادة والمهمة واختاري اليوم");saveTasks(tasks().concat([{id:"n"+Date.now().toString(36),d,s,t}]));$("admS").value="";$("admT").value="";toast("انضافت المهمة")}
+if(b.id==="clrLog"){if(delArm!=="log"){delArm="log";b.textContent="متأكدة؟";return}delArm=null;LOG.forEach(l=>db.doc("log/"+l._id).delete().catch(()=>{}));LOG=[];render();toast("انمسح السجل")}
 if(b.dataset.rq){W("queens/"+b.dataset.rq,()=>db.doc("queens/"+b.dataset.rq).delete());delete QD[b.dataset.rq];render()}
 if(b.dataset.rb){W("boxes/"+b.dataset.rb,()=>db.doc("boxes/"+b.dataset.rb).delete());delete BX[b.dataset.rb];render()}});
 
@@ -453,7 +467,7 @@ db.collection("players").onSnapshot(s=>{clearTimeout(to);P=map(s);ready=true;err
 db.collection("admin").onSnapshot(s=>{const o=map(s);TASKS=o.tasks?o.tasks.list:null;const a={...(o.adj||{})};delete a._id;ADJ=a;render()},()=>{});
 db.collection("boxes").onSnapshot(s=>{BX=map(s);render()},()=>{});
 db.collection("queens").onSnapshot(s=>{QD=map(s);render()},()=>{});
-db.collection("log").orderBy("at","desc").limit(40).onSnapshot(s=>{LOG=s.docs.map(d=>d.data());render()},()=>{});}
+db.collection("log").orderBy("at","desc").limit(40).onSnapshot(s=>{LOG=s.docs.map(d=>({...d.data(),_id:d.id}));render()},()=>{});}
 }
 </script>
 </body>
